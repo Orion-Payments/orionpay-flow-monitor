@@ -130,22 +130,26 @@ export function evaluateSpringBatchStatus(params: {
   return { status: 'UP' };
 }
 
+/**
+ * Payout & Ledger (ADR 0002 do merchant-service): o payout não paga pela agenda; o stuckWithdrawalJob resolve
+ * saques do merchant-service presos por timeout do banco. Saque ainda preso há 30+ min = o job não está resolvendo.
+ */
 export function evaluatePayoutLedgerStatus(params: {
   dbUp: boolean;
   lastJobStatus: string | null;
   lastJobAgeSec: number | null;
-  instructionErrorCount: number;
+  stuckWithdrawals: number;
 }): StatusEvaluation {
   if (!params.dbUp) {
     return { status: 'DOWN', detail: 'Banco fora' };
   }
   if (params.lastJobStatus === 'FAILED') {
-    return { status: 'DOWN', detail: 'payoutOrchestratorJob FAILED' };
+    return { status: 'DOWN', detail: 'stuckWithdrawalJob FAILED' };
   }
-  if (params.instructionErrorCount > 0) {
+  if (params.stuckWithdrawals > 0) {
     return {
       status: 'DEGRADED',
-      detail: `${params.instructionErrorCount} instrução(ões) de payout com erro`,
+      detail: `${params.stuckWithdrawals} saque(s) preso(s) há mais de 30 min`,
     };
   }
   if (params.lastJobAgeSec === null || params.lastJobAgeSec > 300) {

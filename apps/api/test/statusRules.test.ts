@@ -199,33 +199,21 @@ describe('statusRules', () => {
     ).toBe('DOWN');
   });
 
-  it('Payout & Ledger: UP/DEGRADED/DOWN rules without port probe', () => {
-    expect(
-      evaluatePayoutLedgerStatus({
-        dbUp: true,
-        lastJobStatus: 'COMPLETED',
-        lastJobAgeSec: 30,
-        instructionErrorCount: 0,
-      }).status
-    ).toBe('UP');
+  // ADR 0002 (04/12/2026): o payout não paga mais pela agenda; o job é o stuckWithdrawalJob, que resolve
+  // saques do merchant-service presos por timeout do banco. Saque ainda preso há 30+ min = job não resolveu.
+  it('Payout & Ledger: status from stuckWithdrawalJob and stuck withdrawals', () => {
+    const base = { dbUp: true, lastJobStatus: 'COMPLETED', lastJobAgeSec: 30, stuckWithdrawals: 0 };
+    expect(evaluatePayoutLedgerStatus(base).status).toBe('UP');
 
-    expect(
-      evaluatePayoutLedgerStatus({
-        dbUp: true,
-        lastJobStatus: 'COMPLETED',
-        lastJobAgeSec: 30,
-        instructionErrorCount: 2,
-      }).status
-    ).toBe('DEGRADED');
+    const stuck = evaluatePayoutLedgerStatus({ ...base, stuckWithdrawals: 2 });
+    expect(stuck.status).toBe('DEGRADED');
+    expect(stuck.detail).toContain('2 saque(s) preso(s)');
 
-    expect(
-      evaluatePayoutLedgerStatus({
-        dbUp: true,
-        lastJobStatus: 'FAILED',
-        lastJobAgeSec: 30,
-        instructionErrorCount: 0,
-      }).status
-    ).toBe('DOWN');
+    const failed = evaluatePayoutLedgerStatus({ ...base, lastJobStatus: 'FAILED' });
+    expect(failed.status).toBe('DOWN');
+    expect(failed.detail).toContain('stuckWithdrawalJob');
+
+    expect(evaluatePayoutLedgerStatus({ ...base, lastJobAgeSec: 600 }).status).toBe('DEGRADED');
   });
 
   it('Interchange Visa: DEGRADED after 22h cutoff if today file missing', () => {

@@ -56,7 +56,10 @@ export interface PgMainData {
   };
   ledger1h: Array<{ type: string; count: number; amount: number }>;
   payoutsByStatus: Array<{ status: string; count: number }>;
+  /** Obsoleto (ADR 0002): ops.payout_instruction não é mais escrita. Mantido por compatibilidade, sempre 0. */
   payoutInstructionErrors: number;
+  /** Saques do merchant-service em WAITING_BANK_CONFIRMATION há mais de 30 min (o stuckWithdrawalJob não resolveu). */
+  stuckWithdrawals?: number;
 }
 
 function emptyPgMainData(dbUp: boolean, dbError?: string): PgMainData {
@@ -175,7 +178,7 @@ export async function collectPgMain(pool: Pool | null): Promise<PgMainData> {
          EXTRACT(EPOCH FROM (now() - e.start_time))::float8 AS age_sec
        FROM core.batch_job_execution e
        JOIN core.batch_job_instance i USING (job_instance_id)
-       WHERE i.job_name IN ('settlementJob', 'payoutOrchestratorJob', 'payoutReprocessingJob', 'settlementReconcilerJob')
+       WHERE i.job_name IN ('settlementJob', 'stuckWithdrawalJob', 'settlementReconcilerJob')
        ORDER BY i.job_name, e.job_execution_id DESC`
     ),
     // 7: Interchange Visa Batch jobs
@@ -233,11 +236,13 @@ export async function collectPgMain(pool: Pool | null): Promise<PgMainData> {
        FROM accounting.payout
        GROUP BY status`
     ),
-    // 12: Payout instruction errors
+    // 12: Saques presos há mais de 30 min (ADR 0002: dono é o stuckWithdrawalJob do payout).
+    //     O merchant-service não preenche updated_at, por isso COALESCE com created_at.
     pool.query<{ cnt: string }>(
       `SELECT count(*)::text AS cnt
-       FROM ops.payout_instruction
-       WHERE status IN ('ERROR', 'FAILED')`
+       FROM accounting.payout
+       WHERE status = 'WAITING_BANK_CONFIRMATION'
+         AND COALESCE(updated_at, created_at) < now() - interval '30 minutes'`
     ),
   ]);
 
@@ -368,9 +373,9 @@ export async function collectPgMain(pool: Pool | null): Promise<PgMainData> {
     }));
   }
 
-  // 12: Payout instruction errors
+  // 12: Saques presos
   if (queries[12].status === 'fulfilled' && queries[12].value.rows[0]) {
-    data.payoutInstructionErrors = Number.parseInt(queries[12].value.rows[0].cnt, 10) || 0;
+    data.stuckWithdrawals = Number.parseInt(queries[12].value.rows[0].cnt, 10) || 0;
   }
 
   return data;

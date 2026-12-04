@@ -89,9 +89,12 @@ describe('Collectors & Probes Integration Tests', () => {
         created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT now()
       );
 
+      -- Saques do merchant-service. updated_at fica nulo (o merchant-service não preenche).
       CREATE TABLE accounting.payout (
         id TEXT PRIMARY KEY,
-        status TEXT NOT NULL
+        status TEXT NOT NULL,
+        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT (now() AT TIME ZONE 'America/Sao_Paulo'),
+        updated_at TIMESTAMP WITHOUT TIME ZONE
       );
 
       CREATE TABLE core.batch_job_instance (
@@ -171,9 +174,13 @@ describe('Collectors & Probes Integration Tests', () => {
         ('DEBIT', 4.50, 'FEE:se-1');
 
       INSERT INTO accounting.payout (id, status) VALUES ('pay-1', 'COMPLETED');
+      -- Saque preso há 1 hora (o stuckWithdrawalJob do payout não resolveu) e outro preso há 2 min (ainda na janela).
+      INSERT INTO accounting.payout (id, status, created_at) VALUES
+        ('pay-stuck', 'WAITING_BANK_CONFIRMATION', (now() AT TIME ZONE 'America/Sao_Paulo') - interval '1 hour'),
+        ('pay-recent', 'WAITING_BANK_CONFIRMATION', (now() AT TIME ZONE 'America/Sao_Paulo') - interval '2 minutes');
       INSERT INTO ops.payout_instruction (id, status) VALUES ('pi-1', 'PROCESSED');
 
-      INSERT INTO core.batch_job_instance VALUES (1, 'settlementJob'), (2, 'payoutOrchestratorJob');
+      INSERT INTO core.batch_job_instance VALUES (1, 'settlementJob'), (2, 'stuckWithdrawalJob');
       INSERT INTO core.batch_job_execution VALUES
         (10, 1, 'COMPLETED', 'COMPLETED', now() - interval '20 seconds', now() - interval '15 seconds'),
         (11, 2, 'COMPLETED', 'COMPLETED', now() - interval '30 seconds', now() - interval '25 seconds');
@@ -207,8 +214,10 @@ describe('Collectors & Probes Integration Tests', () => {
     expect(data.interchangeBatchJobs['visaOutgoingClearingJob']?.status).toBe('COMPLETED');
     expect(data.latestVisaFileControl?.fileName).toBe('tc50_20261204.txt');
     expect(data.ledger1h.length).toBe(2);
-    expect(data.payoutsByStatus[0]?.status).toBe('COMPLETED');
-    expect(data.payoutInstructionErrors).toBe(0);
+    expect(data.payoutsByStatus.map((p) => p.status)).toContain('COMPLETED');
+    // ADR 0002: só o saque preso há mais de 30 min conta
+    expect(data.stuckWithdrawals).toBe(1);
+    expect(data.coreBatchJobs['stuckWithdrawalJob']?.status).toBe('COMPLETED');
   });
 
   it('collectPgVisanet collects response codes from visa.visanet_network_log', async () => {

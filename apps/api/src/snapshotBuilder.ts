@@ -142,12 +142,12 @@ export function buildSnapshot(
     lastJobAgeSec: settlementJob?.ageSec ?? null,
   });
 
-  const payoutJob = pgMain.coreBatchJobs['payoutOrchestratorJob'];
+  const payoutJob = pgMain.coreBatchJobs['stuckWithdrawalJob'];
   const payoutLedgerEval = evaluatePayoutLedgerStatus({
     dbUp: pgMain.dbUp,
     lastJobStatus: payoutJob?.status ?? null,
     lastJobAgeSec: payoutJob?.ageSec ?? null,
-    instructionErrorCount: pgMain.payoutInstructionErrors,
+    stuckWithdrawals: pgMain.stuckWithdrawals ?? 0,
   });
 
   const outgoingClearingJob = pgMain.interchangeBatchJobs['visaOutgoingClearingJob'];
@@ -344,7 +344,7 @@ export function buildSnapshot(
     {
       id: 'payout-ledger',
       label: 'Payout & Ledger',
-      subtitle: 'payoutOrchestratorJob',
+      subtitle: 'stuckWithdrawalJob · saques presos',
       phase: 3,
       status: payoutLedgerEval.status,
       detail: payoutLedgerEval.detail,
