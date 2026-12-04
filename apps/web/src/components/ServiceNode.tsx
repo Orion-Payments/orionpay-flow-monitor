@@ -108,6 +108,7 @@ export function ServiceNode({ data }: NodeProps<ServiceFlowNode>) {
       <Handle id="top-s" type="source" position={Position.Top} className="!bg-slate-400 !w-2 !h-2" />
       <Handle id="left-t" type="target" position={Position.Left} className="!bg-slate-400 !w-2 !h-2" />
       <Handle id="right-s" type="source" position={Position.Right} className="!bg-slate-400 !w-2 !h-2" />
+      <Handle id="right-t" type="target" position={Position.Right} className="!bg-slate-400 !w-2 !h-2" />
       <Handle id="bottom-s" type="source" position={Position.Bottom} className="!bg-slate-400 !w-2 !h-2" />
       <Handle id="bottom-t" type="target" position={Position.Bottom} className="!bg-slate-400 !w-2 !h-2" />
 
