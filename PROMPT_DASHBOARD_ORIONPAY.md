@@ -1,6 +1,6 @@
 # Prompt: OrionPay Flow Monitor (dashboard de funcionamento dos serviços)
 
-> Cole tudo abaixo da linha num agente de IA (Claude Code, Codex, Gemini) dentro de uma pasta vazia, por exemplo `C:\Users\chico\Github\projects\oriopay-projects\orionpay-flow-monitor`.
+> Cole tudo abaixo da linha num agente de IA (Claude Code, Codex, Gemini) dentro de uma pasta vazia, por exemplo `C:\Users\chico\Github\projects\oriopay-projects\frontend\orionpay-flow-monitor`.
 > Levantado em 04/12/2026 a partir das configurações reais dos repositórios. As senhas são as do ambiente **local** de desenvolvimento.
 
 ---
@@ -70,7 +70,7 @@ Atenção: alguns nomes do diagrama **não são processos separados**. A tabela 
 | SoftPOS | App Android `orionpay-merchant-softpos`. Não há servidor para sondar. | celular/emulador |
 | Merchant Service | `orionpay-merchant-service` (Java/Spring), API REST do lojista | Windows, `localhost:8085` |
 | Switch Adq (C++) | `orionpay-switch-adq`, servidor **gRPC** | WSL, `${WSL_HOST}:50051` |
-| SoftHSM | **Dois processos no mesmo cartão:** (1) `orionpay_softhsm` (C++, repositório `C:\Users\chico\CLionProjects\orionpay-projects\orionpay_softhsm`, binário `cmake-build-debug/orionpay_softhsm`), daemon de sockets na porta **8000**, usado pelo switch e pelo simulador VisaNet (`security/hsm.h`) para MAC e PIN; exige `ORIONPAY_LMK` no ambiente e guarda chaves no banco `orionpay-hsm` (Postgres do Windows; a conexão vem de `ORIONPAY_HSM_DB` ou de `PGHOST`/`PGUSER`/`PGPASSWORD`); (2) `hsm_simulator.py` do switch (tradução de PIN do `hsm_worker`) na porta **15001**. Mostre as duas portas como linhas separadas dentro do cartão. | WSL, `${WSL_HOST}:8000` e `${WSL_HOST}:15001` |
+| SoftHSM | **Dois processos no mesmo cartão:** (1) `orionpay_softhsm` (C++, repositório `C:\Users\chico\Github\projects\oriopay-projects\backend\orionpay_softhsm`, binário `cmake-build-debug/orionpay_softhsm`), daemon de sockets na porta **8000**, usado pelo switch e pelo simulador VisaNet (`security/hsm.h`) para MAC e PIN; exige `ORIONPAY_LMK` no ambiente e guarda chaves no banco `orionpay-hsm` (Postgres do Windows; a conexão vem de `ORIONPAY_HSM_DB` ou de `PGHOST`/`PGUSER`/`PGPASSWORD`); (2) `hsm_simulator.py` do switch (tradução de PIN do `hsm_worker`) na porta **15001**. Mostre as duas portas como linhas separadas dentro do cartão. | WSL, `${WSL_HOST}:8000` e `${WSL_HOST}:15001` |
 | Gateway Visa | **Não é processo próprio**: é o `visanet_client` dentro do switch, que fala ISO 8583 com a VisaNet | dentro do switch |
 | VisaNet | Simulador `gateway-visa` (C++), ISO 8583 sobre TCP | WSL, `${WSL_HOST}:8889` |
 | DB & Outbox | Postgres `orion_payments`, tabela `core.outbox` | `localhost:5432` |
@@ -133,8 +133,8 @@ PAYOUT_PORT=8090   # reservada; o payout ainda não expõe HTTP
 MERCHANT_MANAGER_URL=http://localhost:3000
 
 # --- Arquivos do Interchange Visa (somente leitura: listar nome, tamanho e data, nunca abrir o conteúdo) ---
-INTERCHANGE_OUTBOX_DIR=C:\Users\chico\Github\projects\oriopay-projects\orionpay-interchange-visa\outbox
-INTERCHANGE_INBOX_DIR=C:\Users\chico\Github\projects\oriopay-projects\orionpay-interchange-visa\data\inbox
+INTERCHANGE_OUTBOX_DIR=C:\Users\chico\Github\projects\oriopay-projects\backend\orionpay-interchange-visa\outbox
+INTERCHANGE_INBOX_DIR=C:\Users\chico\Github\projects\oriopay-projects\backend\orionpay-interchange-visa\data\inbox
 
 # --- Dashboard ---
 API_PORT=4000
